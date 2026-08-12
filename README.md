@@ -10,7 +10,7 @@ Agent application
       ▼
 LiteLLM (llm.home.macpheelabs.com) ──── Langfuse (langfuse.home.macpheelabs.com)
    │        │                            (layer 2: economics — cost, tokens, cache, latency)
-   │        └──► hosted models (Moonshot, Anthropic) — routing + failover
+   │        └──► hosted models (Moonshot, Fireworks, Anthropic) — routing + failover
    ▼
 llama-server ──► existing kube-prometheus-stack via ServiceMonitor
                  (layer 3: engine health — throughput, KV cache, queue depth)
@@ -63,7 +63,7 @@ pihole restartdns
 
 # 4. Gateway + inference
 cd ../charts/llm-gateway
-cp values-secrets.example.yaml values-secrets.yaml   # master key, moonshot key, langfuse keys
+cp values-secrets.example.yaml values-secrets.yaml   # master key, moonshot/fireworks/anthropic, langfuse keys
 helm upgrade --install llm-gateway . \
   --namespace llm --create-namespace \
   -f values.yaml -f values-secrets.yaml
@@ -79,6 +79,17 @@ curl http://llm.home.macpheelabs.com/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{"model": "lab-chat", "messages": [{"role": "user", "content": "hello"}]}'
 ```
+
+Third-provider smoke (Fireworks / DeepSeek V4 Flash — serverless):
+
+```sh
+curl http://llm.home.macpheelabs.com/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "lab-deepseek-flash", "messages": [{"role": "user", "content": "hello"}]}'
+```
+
+`lab-gemma` is registered but Fireworks only offers Gemma on-demand today (no serverless). Expect it to fail until a deployment exists.
 
 The call should appear in Langfuse within a few seconds, and `llama-server` metrics under Prometheus targets in Grafana.
 

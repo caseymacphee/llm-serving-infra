@@ -54,5 +54,7 @@ monitoring:
 secrets:
   litellmMasterKey: ""
   moonshotApiKey: ""
+  anthropicApiKey: ""
+  fireworksApiKey: ""
   langfusePublicKey: ""
   langfuseSecretKey: ""
