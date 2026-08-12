@@ -89,7 +89,7 @@ curl http://llm.home.macpheelabs.com/v1/chat/completions \
   -d '{"model": "lab-deepseek-flash", "messages": [{"role": "user", "content": "hello"}]}'
 ```
 
-`lab-gemma` is registered but Fireworks only offers Gemma on-demand today (no serverless). Expect it to fail until a deployment exists.
+`lab-deepseek-flash` is the Fireworks serverless route (DeepSeek V4 Flash). Gemma was dropped — Fireworks only offers it on-demand.
 
 The call should appear in Langfuse within a few seconds, and `llama-server` metrics under Prometheus targets in Grafana.
 

@@ -4,7 +4,6 @@
 #   lab-chat           -> local llama-server (primary)
 #   lab-chat-hosted    -> Kimi K2.6 via Moonshot API (fallback)
 #   lab-deepseek-flash -> DeepSeek V4 Flash via Fireworks (serverless)
-#   lab-gemma          -> Gemma 4 26B A4B IT via Fireworks (on-demand only today)
 #
 # Instrument routes (see below): lab-caller, lab-judge
 #
@@ -39,19 +38,10 @@ model_list:
           type: disabled
 
   # Fireworks — third provider (model-comparison matrix + real multi-provider failover).
-  # DeepSeek V4 Flash: serverless + tool calling. Primary Fireworks route for evals.
+  # DeepSeek V4 Flash: serverless + tool calling.
   - model_name: lab-deepseek-flash
     litellm_params:
       model: fireworks_ai/accounts/fireworks/models/deepseek-v4-flash
-      api_key: os.environ/FIREWORKS_AI_API_KEY
-      timeout: 120
-
-  # Gemma on Fireworks is on-demand only (no serverless as of 2026-08).
-  # Route is registered so the alias is stable; expect failures until an
-  # on-demand deployment exists, or swap the model id if Fireworks adds serverless.
-  - model_name: lab-gemma
-    litellm_params:
-      model: fireworks_ai/accounts/fireworks/models/gemma-4-26b-a4b-it
       api_key: os.environ/FIREWORKS_AI_API_KEY
       timeout: 120
 
