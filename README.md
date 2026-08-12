@@ -80,16 +80,23 @@ curl http://llm.home.macpheelabs.com/v1/chat/completions \
   -d '{"model": "lab-chat", "messages": [{"role": "user", "content": "hello"}]}'
 ```
 
-Third-provider smoke (Fireworks / DeepSeek V4 Flash — serverless):
+Third-provider smoke (Fireworks serverless):
 
 ```sh
+# DeepSeek V4 Flash
 curl http://llm.home.macpheelabs.com/v1/chat/completions \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model": "lab-deepseek-flash", "messages": [{"role": "user", "content": "hello"}]}'
+
+# Nemotron Lightning 3.5 (30B-A3B) — cheap small-end matrix arm
+curl http://llm.home.macpheelabs.com/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "lab-nemotron-lightning", "messages": [{"role": "user", "content": "hello"}]}'
 ```
 
-`lab-deepseek-flash` is the Fireworks serverless route (DeepSeek V4 Flash). Gemma was dropped — Fireworks only offers it on-demand.
+`lab-deepseek-flash` and `lab-nemotron-lightning` share the Fireworks key. (Older Fireworks Nemotron Nano pages are on-demand only — Lightning/Ultra are the serverless ones.)
 
 The call should appear in Langfuse within a few seconds, and `llama-server` metrics under Prometheus targets in Grafana.
 
