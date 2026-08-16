@@ -23,6 +23,7 @@ Everything runs on `lab-worker-01` (16 cores / 32GB). No standalone Prometheus: 
 ## Layout
 
 - `charts/llm-gateway/` — own chart: llama-server + LiteLLM + ingress + ServiceMonitor. Model auto-downloads to a local-path PVC via initContainer.
+- `local/` — Docker Compose LiteLLM for hosted routes (no llama-server). Config is generated from the chart; see [local/README.md](local/README.md).
 - `langfuse/` — values for the official `langfuse/langfuse` chart (v3, bundled postgres/clickhouse/redis/minio).
 - `scripts/failover-drill.sh` — kill-the-primary failover exercise.
 - `grafana/` — dashboard for llama-server engine metrics.

@@ -21,7 +21,10 @@ llamaServer:
       memory: 10Gi
 
 litellm:
-  image: ghcr.io/berriai/litellm:main-stable
+  # Pin the multi-arch index digest (not the moving main-stable tag, not a
+  # platform-specific manifest). Same digest as local/compose.yaml.
+  # Pinned 2026-08-16. Roll forward in the same commit as the compose pin.
+  image: ghcr.io/berriai/litellm:main-stable@sha256:468c25f35f3e5ec4e414974f00deab93337b1b4d9953cabcfd3722e59415f834
   # Langfuse service DNS: <release>-web in the langfuse namespace
   # (verify with `kubectl get svc -n langfuse` after installing the langfuse chart)
   langfuseHost: http://langfuse-web.langfuse.svc.cluster.local:3000

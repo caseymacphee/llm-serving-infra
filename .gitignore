@@ -1,6 +1,7 @@
 values-secrets.yaml
 *.gguf
 .DS_Store
+local/.env
 
 # Private working notes (local only — not for remote tracking)
 /NOTES.md
