@@ -96,7 +96,7 @@ curl http://llm.home.macpheelabs.com/v1/chat/completions \
   -d '{"model": "lab-nemotron-lightning", "messages": [{"role": "user", "content": "hello"}]}'
 ```
 
-`lab-deepseek-flash` and `lab-nemotron-lightning` share the Fireworks key. (Older Fireworks Nemotron Nano pages are on-demand only — Lightning/Ultra are the serverless ones.)
+`lab-deepseek-flash` and `lab-nemotron-lightning` share the Fireworks key. (Older Fireworks Nemotron Nano pages are on-demand only — Lightning/Ultra are the serverless ones.) Hosted candidates (`lab-chat-hosted`, both Fireworks aliases) ship with reasoning disabled in LiteLLM config so smoke/evals are not burned on thinking tokens.
 
 The call should appear in Langfuse within a few seconds, and `llama-server` metrics under Prometheus targets in Grafana.
 

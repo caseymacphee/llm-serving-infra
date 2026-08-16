@@ -8,8 +8,9 @@
 #
 # Instrument routes (see below): lab-caller, lab-judge
 #
-# K2.6 (not K3): supports thinking disable for voice — pass
-#   thinking: {type: disabled}  (+ temperature 0.6 when disabled)
+# Voice/eval default: reasoning OFF on all hosted candidates.
+#   Kimi K2.6 / DeepSeek V4 Flash: extra_body.thinking.type=disabled
+#   Nemotron Lightning: extra_body.chat_template_kwargs.enable_thinking=false
 # K3 always reasons (reasoning_effort only); unsuitable for TTFT-bound voice.
 #
 # Reliability layer (the failover exercise):
@@ -40,19 +41,27 @@ model_list:
           type: disabled
 
   # Fireworks — third provider (model-comparison matrix + real multi-provider failover).
+  # Voice/eval default: reasoning off for all candidates (parity with lab-chat-hosted).
   - model_name: lab-deepseek-flash
     litellm_params:
       model: fireworks_ai/accounts/fireworks/models/deepseek-v4-flash
       api_key: os.environ/FIREWORKS_AI_API_KEY
       timeout: 120
+      # V4 Flash thinks by default; disable or you get reasoning_content + reasoning tokens.
+      extra_body:
+        thinking:
+          type: disabled
 
   # Nemotron Lightning 3.5: 30B MoE / 3B active, serverless + tools, cheap.
-  # Reasoning is template-configurable; measure latency with thinking on/off in B3.
+  # Thinking defaults on via chat template; disable for voice/eval parity.
   - model_name: lab-nemotron-lightning
     litellm_params:
       model: fireworks_ai/accounts/fireworks/models/nemotron-lightning-3p5-30b-a3b
       api_key: os.environ/FIREWORKS_AI_API_KEY
       timeout: 120
+      extra_body:
+        chat_template_kwargs:
+          enable_thinking: false
 
   # Eval instrument models — deliberately a different model family from the
   # system under test, to avoid same-family artifacts (self-preference in the
