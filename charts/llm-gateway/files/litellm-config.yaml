@@ -5,6 +5,7 @@
 #   lab-chat-hosted       -> Kimi K2.6 via Moonshot API (fallback)
 #   lab-deepseek-flash    -> DeepSeek V4.1 Flash via Fireworks (serverless)
 #   lab-nemotron-lightning -> Nemotron Lightning 3.5 30B-A3B via Fireworks (serverless)
+#   lab-selfhost-moe      -> same weights on vLLM, one H100 on Modal (selfhost/)
 #
 # Instrument routes (see below): lab-caller, lab-judge, lab-warrant-judge
 #
@@ -92,6 +93,34 @@ model_list:
       cache_read_input_token_cost: 1.0e-08
       max_input_tokens: 262144
 
+  # Self-hosted Nemotron Lightning 3.5 on one H100 (Modal, vLLM).
+  # Same BF16 weights as lab-nemotron-lightning; revision and engine flags are
+  # pinned in selfhost/modal_app.py. SELFHOST_API_BASE is the Modal endpoint
+  # URL + /v1; unset, it defaults to a closed port, so the route fails instead
+  # of falling through to OpenAI's default endpoint.
+  # Prices are GPU time spread over tokens: Modal's H100 + 4 CPU + 32 GiB rate
+  # ($0.00122044/s) divided by single-request speed measured 2026-11-15
+  # (prefill >= 1950 tok/s including network, decode 205 tok/s). Right for
+  # sequential replay, overstated under batching; excludes cold starts and the
+  # idle window, which Modal's usage page includes. input_cost_per_second is
+  # not used: LiteLLM logs it as 0 on live requests.
+  - model_name: lab-selfhost-moe
+    litellm_params:
+      model: hosted_vllm/nemotron-lightning-3p5-30b-a3b
+      api_base: os.environ/SELFHOST_API_BASE
+      api_key: os.environ/SELFHOST_API_KEY
+      timeout: 120
+      extra_body:
+        chat_template_kwargs:
+          enable_thinking: false
+    model_info:
+      supports_function_calling: true
+      supports_tool_choice: true
+      pricing_source: operator
+      input_cost_per_token: 6.26e-07
+      output_cost_per_token: 5.94e-06
+      max_input_tokens: 32768
+
   # Eval instrument models — deliberately a different model family from the
   # system under test, to avoid same-family artifacts (self-preference in the
   # judge, shared phrasing habits in the simulated caller).
@@ -126,6 +155,9 @@ litellm_settings:
   # disconnected views of the same request.
   success_callback: ["langfuse"]
   failure_callback: ["langfuse"]
+  # selfhost_hooks.py sits next to this file in the container. It only
+  # rewrites lab-selfhost-moe tool schemas ($ref inlined for vLLM's parser).
+  callbacks: ["selfhost_hooks.proxy_handler_instance"]
   request_timeout: 120
   # Forward non-OpenAI body fields (e.g. thinking) instead of stripping them.
   drop_params: false

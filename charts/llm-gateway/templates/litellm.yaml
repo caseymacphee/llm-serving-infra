@@ -8,6 +8,8 @@ metadata:
 data:
   config.yaml: |
 {{ .Files.Get "files/litellm-config.yaml" | indent 4 }}
+  selfhost_hooks.py: |
+{{ .Files.Get "files/selfhost_hooks.py" | indent 4 }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -28,6 +30,7 @@ spec:
       annotations:
         # Roll the pod when the config changes
         checksum/config: {{ .Files.Get "files/litellm-config.yaml" | sha256sum }}
+        checksum/hooks: {{ .Files.Get "files/selfhost_hooks.py" | sha256sum }}
     spec:
       {{- with .Values.litellm.nodeSelector }}
       nodeSelector:
@@ -50,6 +53,10 @@ spec:
             - name: config
               mountPath: /app/config.yaml
               subPath: config.yaml
+              readOnly: true
+            - name: config
+              mountPath: /app/selfhost_hooks.py
+              subPath: selfhost_hooks.py
               readOnly: true
           resources:
             {{- toYaml .Values.litellm.resources | nindent 12 }}

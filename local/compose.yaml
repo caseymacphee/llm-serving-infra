@@ -12,8 +12,11 @@ services:
       # Make the pin visible to `docker inspect` / operators. The app records
       # GATEWAY_IMAGE_DIGEST from its own env (must match this digest).
       GATEWAY_IMAGE_DIGEST: sha256:468c25f35f3e5ec4e414974f00deab93337b1b4d9953cabcfd3722e59415f834
+      # Closed port unless .env points it at the Modal endpoint.
+      SELFHOST_API_BASE: ${SELFHOST_API_BASE:-http://127.0.0.1:9/v1}
     volumes:
       - ./litellm-local.yaml:/app/config.yaml:ro
+      - ../charts/llm-gateway/files/selfhost_hooks.py:/app/selfhost_hooks.py:ro
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     restart: unless-stopped
     healthcheck:

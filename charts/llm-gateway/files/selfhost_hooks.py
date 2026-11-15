@@ -1,0 +1,109 @@
+"""LiteLLM pre-call hook for lab-selfhost-moe: inline $ref in tool schemas.
+
+vLLM 0.27.1's qwen3_coder tool parser converts argument values by the
+declared JSON type and does not resolve $ref. An object argument behind
+"$ref": "#/$defs/..." comes back as a JSON string, so a client validating
+against its own schema rejects the write. Fireworks resolves $ref, so other
+routes are left exactly as the client sent them.
+"""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from typing import Any
+
+try:
+    from litellm.integrations.custom_logger import CustomLogger
+except ImportError:  # self-test without litellm installed
+    CustomLogger = object  # type: ignore[assignment,misc]
+
+INLINE_REF_MODELS = frozenset({"lab-selfhost-moe"})
+_DEF_KEYS = ("$defs", "definitions")
+
+
+def _lookup(ref: str, defs: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    for key in _DEF_KEYS:
+        prefix = f"#/{key}/"
+        if ref.startswith(prefix):
+            return defs.get(ref[len(prefix):])
+    return None
+
+
+def inline_refs(schema: dict[str, Any]) -> dict[str, Any]:
+    """Return a copy with local $refs expanded. A recursive $ref is left as is."""
+    defs: dict[str, dict[str, Any]] = {}
+    for key in _DEF_KEYS:
+        defs.update(schema.get(key) or {})
+    if not defs:
+        return schema
+    unresolved = False
+
+    def walk(node: Any, seen: tuple[str, ...]) -> Any:
+        nonlocal unresolved
+        if isinstance(node, list):
+            return [walk(item, seen) for item in node]
+        if not isinstance(node, dict):
+            return node
+        ref = node.get("$ref")
+        if isinstance(ref, str):
+            target = _lookup(ref, defs)
+            if target is None or ref in seen:
+                unresolved = True
+                return node
+            # Siblings of $ref (description, default) override the target's.
+            merged = {**deepcopy(target), **{k: v for k, v in node.items() if k != "$ref"}}
+            return walk(merged, (*seen, ref))
+        return {k: walk(v, seen) for k, v in node.items() if k not in _DEF_KEYS}
+
+    out = walk(schema, ())
+    if unresolved:
+        for key in _DEF_KEYS:
+            if key in schema:
+                out[key] = schema[key]
+    return out
+
+
+def inline_tool_refs(data: dict[str, Any]) -> dict[str, Any]:
+    if data.get("model") not in INLINE_REF_MODELS:
+        return data
+    for tool in data.get("tools") or []:
+        fn = tool.get("function") if isinstance(tool, dict) else None
+        params = fn.get("parameters") if isinstance(fn, dict) else None
+        if isinstance(params, dict):
+            fn["parameters"] = inline_refs(params)
+    return data
+
+
+class SelfhostHooks(CustomLogger):
+    async def async_pre_call_hook(self, user_api_key_dict, cache, data, call_type):  # noqa: ANN001
+        return inline_tool_refs(data)
+
+
+proxy_handler_instance = SelfhostHooks()
+
+
+def _self_test() -> None:
+    vehicle = {"type": "object", "properties": {"year": {"type": "integer"}}}
+    params = {
+        "type": "object",
+        "$defs": {"Vehicle": vehicle, "Node": {"type": "object", "properties": {"next": {"$ref": "#/$defs/Node"}}}},
+        "properties": {
+            "vehicle": {"anyOf": [{"$ref": "#/$defs/Vehicle"}, {"type": "null"}], "default": None},
+            "plain": {"$ref": "#/$defs/Vehicle", "description": "kept"},
+        },
+    }
+    data = {"model": "lab-selfhost-moe", "tools": [{"type": "function", "function": {"name": "w", "parameters": deepcopy(params)}}]}
+    out = inline_tool_refs(data)["tools"][0]["function"]["parameters"]
+    assert out["properties"]["vehicle"]["anyOf"][0] == vehicle
+    assert out["properties"]["plain"] == {**vehicle, "description": "kept"}
+    assert "$defs" not in out
+    rec = inline_refs({"$defs": params["$defs"], "properties": {"n": {"$ref": "#/$defs/Node"}}})
+    assert rec["properties"]["n"]["properties"]["next"] == {"$ref": "#/$defs/Node"}
+    assert "$defs" in rec
+    other = {"model": "lab-nemotron-lightning", "tools": [{"type": "function", "function": {"name": "w", "parameters": deepcopy(params)}}]}
+    assert inline_tool_refs(other)["tools"][0]["function"]["parameters"] == params
+    print("self-test ok")
+
+
+if __name__ == "__main__":
+    _self_test()

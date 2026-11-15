@@ -25,6 +25,7 @@ Everything runs on `lab-worker-01` (16 cores / 32GB). No standalone Prometheus: 
 - `charts/llm-gateway/` — own chart: llama-server + LiteLLM + ingress + ServiceMonitor. Model auto-downloads to a local-path PVC via initContainer.
 - `local/` — Docker Compose LiteLLM for hosted routes (no llama-server). Config is generated from the chart; see [local/README.md](local/README.md).
 - `langfuse/` — values for the official `langfuse/langfuse` chart (v3, bundled postgres/clickhouse/redis/minio).
+- `selfhost/` — Phase 6: vLLM on one Modal H100 behind `lab-selfhost-moe`. `modal_app.py` pins the weights, vLLM image, and engine flags; the container scales to zero after 15 idle minutes and never runs more than one copy. The spending cap is Modal's Workspace budget ($100), set in the dashboard before the first deploy.
 - `scripts/failover-drill.sh` — kill-the-primary failover exercise.
 - `grafana/` — dashboard for llama-server engine metrics.
 

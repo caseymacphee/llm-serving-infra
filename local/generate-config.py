@@ -140,6 +140,7 @@ def _self_test() -> None:
         "lab-chat-hosted",
         "lab-deepseek-flash",
         "lab-nemotron-lightning",
+        "lab-selfhost-moe",
         "lab-caller",
         "lab-judge",
         "lab-warrant-judge",
@@ -159,6 +160,14 @@ def _self_test() -> None:
     assert info["pricing_source"] == "operator"
     assert info["input_cost_per_token"] == 5.0e-08
     assert info["output_cost_per_token"] == 2.0e-07
+    selfhost = next(m for m in cfg["model_list"] if m["model_name"] == "lab-selfhost-moe")
+    params = selfhost["litellm_params"]
+    assert params["api_base"] == "os.environ/SELFHOST_API_BASE"
+    assert params["extra_body"]["chat_template_kwargs"]["enable_thinking"] is False
+    assert "selfhost_hooks.proxy_handler_instance" in cfg["litellm_settings"]["callbacks"]
+    assert selfhost["model_info"]["pricing_source"] == "operator"
+    assert selfhost["model_info"]["input_cost_per_token"] == 6.26e-07
+    assert selfhost["model_info"]["output_cost_per_token"] == 5.94e-06
     settings = cfg["litellm_settings"]
     assert "success_callback" not in settings
     assert "failure_callback" not in settings

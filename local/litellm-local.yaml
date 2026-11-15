@@ -50,6 +50,22 @@ model_list:
     output_cost_per_token: 2.0e-07
     cache_read_input_token_cost: 1.0e-08
     max_input_tokens: 262144
+- model_name: lab-selfhost-moe
+  litellm_params:
+    model: hosted_vllm/nemotron-lightning-3p5-30b-a3b
+    api_base: os.environ/SELFHOST_API_BASE
+    api_key: os.environ/SELFHOST_API_KEY
+    timeout: 120
+    extra_body:
+      chat_template_kwargs:
+        enable_thinking: false
+  model_info:
+    supports_function_calling: true
+    supports_tool_choice: true
+    pricing_source: operator
+    input_cost_per_token: 6.26e-07
+    output_cost_per_token: 5.94e-06
+    max_input_tokens: 32768
 - model_name: lab-caller
   litellm_params:
     model: anthropic/claude-sonnet-4-6
@@ -66,6 +82,8 @@ model_list:
     api_key: os.environ/ANTHROPIC_API_KEY
     timeout: 180
 litellm_settings:
+  callbacks:
+  - selfhost_hooks.proxy_handler_instance
   request_timeout: 120
   drop_params: false
 router_settings:
