@@ -3,10 +3,10 @@
 # Serving routes:
 #   lab-chat              -> local llama-server (primary)
 #   lab-chat-hosted       -> Kimi K2.6 via Moonshot API (fallback)
-#   lab-deepseek-flash    -> DeepSeek V4 Flash via Fireworks (serverless)
+#   lab-deepseek-flash    -> DeepSeek V4.1 Flash via Fireworks (serverless)
 #   lab-nemotron-lightning -> Nemotron Lightning 3.5 30B-A3B via Fireworks (serverless)
 #
-# Instrument routes (see below): lab-caller, lab-judge
+# Instrument routes (see below): lab-caller, lab-judge, lab-warrant-judge
 #
 # Voice/eval default: reasoning OFF on all hosted candidates.
 #   Kimi K2.6 / DeepSeek V4 Flash: extra_body.thinking.type=disabled
@@ -39,21 +39,42 @@ model_list:
       extra_body:
         thinking:
           type: disabled
+    # LiteLLM's table for moonshot/kimi-k2.6 is empty (or flickers). Operator-typed
+    # from Moonshot list price 2026-08-12: $0.95 / $0.16 cache / $4.00 per 1M.
+    model_info:
+      pricing_source: operator
+      input_cost_per_token: 9.5e-07
+      output_cost_per_token: 4.0e-06
+      cache_read_input_token_cost: 1.6e-07
+      max_input_tokens: 262144
 
   # Fireworks — third provider (model-comparison matrix + real multi-provider failover).
   # Voice/eval default: reasoning off for all candidates (parity with lab-chat-hosted).
+  # Fireworks removed deepseek-v4-flash-0731 from serverless on 2026-09-25.
+  # deepseek-v4p1-flash is the serverless replacement (same list price).
   - model_name: lab-deepseek-flash
     litellm_params:
-      model: fireworks_ai/accounts/fireworks/models/deepseek-v4-flash
+      model: fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash
       api_key: os.environ/FIREWORKS_AI_API_KEY
       timeout: 120
       # V4 Flash thinks by default; disable or you get reasoning_content + reasoning tokens.
       extra_body:
         thinking:
           type: disabled
+    # LiteLLM has no stable entry (null costs; earlier table said $0.14/$0.28).
+    # Fireworks standard serverless 2026-08-23: $0.22 / $0.007 / $0.66 per 1M.
+    model_info:
+      pricing_source: operator
+      input_cost_per_token: 2.2e-07
+      output_cost_per_token: 6.6e-07
+      cache_read_input_token_cost: 7.0e-09
+      max_input_tokens: 1040000
 
   # Nemotron Lightning 3.5: 30B MoE / 3B active, serverless + tools, cheap.
   # Thinking defaults on via chat template; disable for voice/eval parity.
+  # LiteLLM has no native entry, so tool_choice is rejected unless model_info
+  # declares it. Prices are operator-supplied ($0.05 / $0.01 / $0.20 per 1M,
+  # Fireworks standard serverless as of 2026-08-23). pricing_source is hashed.
   - model_name: lab-nemotron-lightning
     litellm_params:
       model: fireworks_ai/accounts/fireworks/models/nemotron-lightning-3p5-30b-a3b
@@ -62,12 +83,22 @@ model_list:
       extra_body:
         chat_template_kwargs:
           enable_thinking: false
+    model_info:
+      supports_function_calling: true
+      supports_tool_choice: true
+      pricing_source: operator
+      input_cost_per_token: 5.0e-08
+      output_cost_per_token: 2.0e-07
+      cache_read_input_token_cost: 1.0e-08
+      max_input_tokens: 262144
 
   # Eval instrument models — deliberately a different model family from the
   # system under test, to avoid same-family artifacts (self-preference in the
   # judge, shared phrasing habits in the simulated caller).
   #   lab-caller: model-driven caller for multi-turn conversation evals
   #   lab-judge:  pairwise blind comparison, position-swapped
+  #   lab-warrant-judge: offline assess_safety warrant (not the online runtime
+  #     classifier; must remain a different deployment when that is built)
   # Their spend is reported separately from agent cost — pooling instrument
   # cost with system cost makes the economics meaningless.
   - model_name: lab-caller
@@ -77,6 +108,12 @@ model_list:
       timeout: 180
 
   - model_name: lab-judge
+    litellm_params:
+      model: anthropic/claude-sonnet-4-6
+      api_key: os.environ/ANTHROPIC_API_KEY
+      timeout: 180
+
+  - model_name: lab-warrant-judge
     litellm_params:
       model: anthropic/claude-sonnet-4-6
       api_key: os.environ/ANTHROPIC_API_KEY

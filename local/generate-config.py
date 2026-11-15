@@ -142,10 +142,23 @@ def _self_test() -> None:
         "lab-nemotron-lightning",
         "lab-caller",
         "lab-judge",
+        "lab-warrant-judge",
     ):
         assert required in names, names
     hosted = next(m for m in cfg["model_list"] if m["model_name"] == "lab-chat-hosted")
     assert hosted["litellm_params"]["extra_body"]["thinking"]["type"] == "disabled"
+    assert hosted["model_info"]["pricing_source"] == "operator"
+    assert hosted["model_info"]["input_cost_per_token"] == 9.5e-07
+    deepseek = next(m for m in cfg["model_list"] if m["model_name"] == "lab-deepseek-flash")
+    assert deepseek["litellm_params"]["model"].endswith("deepseek-v4p1-flash")
+    assert deepseek["model_info"]["pricing_source"] == "operator"
+    assert deepseek["model_info"]["input_cost_per_token"] == 2.2e-07
+    nemotron = next(m for m in cfg["model_list"] if m["model_name"] == "lab-nemotron-lightning")
+    info = nemotron["model_info"]
+    assert info["supports_tool_choice"] is True
+    assert info["pricing_source"] == "operator"
+    assert info["input_cost_per_token"] == 5.0e-08
+    assert info["output_cost_per_token"] == 2.0e-07
     settings = cfg["litellm_settings"]
     assert "success_callback" not in settings
     assert "failure_callback" not in settings
