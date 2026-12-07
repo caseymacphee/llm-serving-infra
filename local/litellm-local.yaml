@@ -81,11 +81,23 @@ model_list:
     model: anthropic/claude-sonnet-4-6
     api_key: os.environ/ANTHROPIC_API_KEY
     timeout: 180
+- model_name: lab-haiku
+  litellm_params:
+    model: anthropic/claude-haiku-4-5
+    api_key: os.environ/ANTHROPIC_API_KEY
+    timeout: 120
+  model_info:
+    pricing_source: operator
+    input_cost_per_token: 1.0e-06
+    output_cost_per_token: 5.0e-06
+    cache_read_input_token_cost: 1.0e-07
+    max_input_tokens: 200000
 litellm_settings:
   callbacks:
   - selfhost_hooks.proxy_handler_instance
   request_timeout: 120
   drop_params: false
+  modify_params: true
 router_settings:
   retry_policy:
     TimeoutErrorRetries: 2

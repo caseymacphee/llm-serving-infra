@@ -144,6 +144,7 @@ def _self_test() -> None:
         "lab-caller",
         "lab-judge",
         "lab-warrant-judge",
+        "lab-haiku",
     ):
         assert required in names, names
     hosted = next(m for m in cfg["model_list"] if m["model_name"] == "lab-chat-hosted")
@@ -164,6 +165,8 @@ def _self_test() -> None:
     params = selfhost["litellm_params"]
     assert params["api_base"] == "os.environ/SELFHOST_API_BASE"
     assert params["extra_body"]["chat_template_kwargs"]["enable_thinking"] is False
+    haiku = next(m for m in cfg["model_list"] if m["model_name"] == "lab-haiku")
+    assert haiku["litellm_params"]["model"] == "anthropic/claude-haiku-4-5"
     assert "selfhost_hooks.proxy_handler_instance" in cfg["litellm_settings"]["callbacks"]
     assert selfhost["model_info"]["pricing_source"] == "operator"
     assert selfhost["model_info"]["input_cost_per_token"] == 6.26e-07

@@ -7,7 +7,7 @@
 #   lab-nemotron-lightning -> Nemotron Lightning 3.5 30B-A3B via Fireworks (serverless)
 #   lab-selfhost-moe      -> same weights on vLLM, one H100 on Modal (selfhost/)
 #
-# Instrument routes (see below): lab-caller, lab-judge, lab-warrant-judge
+# Instrument routes (see below): lab-caller, lab-judge, lab-warrant-judge, lab-haiku
 #
 # Voice/eval default: reasoning OFF on all hosted candidates.
 #   Kimi K2.6 / DeepSeek V4 Flash: extra_body.thinking.type=disabled
@@ -148,6 +148,24 @@ model_list:
       api_key: os.environ/ANTHROPIC_API_KEY
       timeout: 180
 
+  # Small Anthropic model. Firetower can point lab-investigator here instead of
+  # lab-nemotron-lightning. Same key as the instrument routes. Not a judge.
+  # Prices are operator-supplied ($1 / $5 / $0.10 per 1M input, output, and
+  # cache read; Anthropic Claude API list for Haiku 4.5 as of 2026-12-07,
+  # https://platform.claude.com/docs/en/about-claude/pricing). pricing_source
+  # is hashed.
+  - model_name: lab-haiku
+    litellm_params:
+      model: anthropic/claude-haiku-4-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+      timeout: 120
+    model_info:
+      pricing_source: operator
+      input_cost_per_token: 1.0e-06
+      output_cost_per_token: 5.0e-06
+      cache_read_input_token_cost: 1.0e-07
+      max_input_tokens: 200000
+
 litellm_settings:
   # Gateway-level economics logging (observability layer 2).
   # Application traces (layer 1) join to these via trace_id/session_id passed
@@ -161,6 +179,8 @@ litellm_settings:
   request_timeout: 120
   # Forward non-OpenAI body fields (e.g. thinking) instead of stripping them.
   drop_params: false
+  # Anthropic rejects a system-only first turn. The investigator opens that way.
+  modify_params: true
 
 router_settings:
   # Retry the same deployment first, tuned per error class
