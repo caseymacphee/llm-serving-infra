@@ -6,6 +6,7 @@
 #   lab-deepseek-flash    -> DeepSeek V4.1 Flash via Fireworks (serverless)
 #   lab-nemotron-lightning -> Nemotron Lightning 3.5 30B-A3B via Fireworks (serverless)
 #   lab-selfhost-moe      -> same weights on vLLM, one H100 on Modal (selfhost/)
+#   lab-sonnet            -> Claude Sonnet 5.5 via Anthropic (Firetower decide)
 #
 # Instrument routes (see below): lab-caller, lab-judge, lab-warrant-judge, lab-haiku
 #
@@ -165,6 +166,23 @@ model_list:
       output_cost_per_token: 5.0e-06
       cache_read_input_token_cost: 1.0e-07
       max_input_tokens: 200000
+
+  # Decide model for the Firetower window and rule-id arm. Investigate stays
+  # on lab-haiku. Prices are operator-supplied ($2 / $10 / $0.10 per 1M input,
+  # output, and cache read; Anthropic Claude API list for Sonnet 5.5,
+  # https://platform.claude.com/docs/en/about-claude/pricing). pricing_source
+  # is hashed. Model id is the dateless Claude API id.
+  - model_name: lab-sonnet
+    litellm_params:
+      model: anthropic/claude-sonnet-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+      timeout: 180
+    model_info:
+      pricing_source: operator
+      input_cost_per_token: 2.0e-06
+      output_cost_per_token: 1.0e-05
+      cache_read_input_token_cost: 1.0e-07
+      max_input_tokens: 1000000
 
 litellm_settings:
   # Gateway-level economics logging (observability layer 2).
