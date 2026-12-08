@@ -88,11 +88,23 @@ def _forced_tool_choice(choice: object) -> bool:
 
 
 def auto_tool_choice(data: dict[str, Any]) -> dict[str, Any]:
-    """Sonnet 5.5 accepts tool_choice auto. Forced types are a 400."""
+    """Sonnet 5.5 accepts tool_choice auto, and the conversation must end on a user turn.
+
+    Forced types are a 400. A trailing assistant message is the old prefill shape,
+    which this model also rejects. The assistant turn stays; a user turn follows it.
+    """
     if data.get("model") not in AUTO_TOOL_CHOICE_MODELS:
         return data
     if _forced_tool_choice(data.get("tool_choice")):
         data["tool_choice"] = "auto"
+    messages = data.get("messages")
+    if not isinstance(messages, list):
+        return data
+    roles = [item.get("role") for item in messages if isinstance(item, dict)]
+    if not roles or roles[-1] == "assistant" or "user" not in roles:
+        messages.append(
+            {"role": "user", "content": "Call the tool with the draft now. Do not answer in prose."}
+        )
     return data
 
 
@@ -130,6 +142,12 @@ def _self_test() -> None:
     kept = {"model": "lab-haiku", "tool_choice": "required"}
     assert auto_tool_choice(kept)["tool_choice"] == "required"
     assert auto_tool_choice({"model": "lab-sonnet", "tool_choice": "auto"})["tool_choice"] == "auto"
+    trailed = auto_tool_choice(
+        {"model": "lab-sonnet", "tool_choice": "auto", "messages": [{"role": "assistant", "content": "looked"}]}
+    )
+    assert [item["role"] for item in trailed["messages"]] == ["assistant", "user"]
+    untouched = {"model": "lab-haiku", "messages": [{"role": "assistant", "content": "looked"}]}
+    assert auto_tool_choice(untouched)["messages"] == untouched["messages"]
     print("self-test ok")
 
 

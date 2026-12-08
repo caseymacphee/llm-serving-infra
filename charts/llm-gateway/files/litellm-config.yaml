@@ -192,8 +192,9 @@ litellm_settings:
   success_callback: ["langfuse"]
   failure_callback: ["langfuse"]
   # selfhost_hooks.py sits next to this file in the container. It inlines
-  # $ref in lab-selfhost-moe tool schemas, and rewrites a forced tool_choice
-  # on lab-sonnet to auto. Sonnet 5.5 rejects type "tool" and "any".
+  # $ref in lab-selfhost-moe tool schemas. On lab-sonnet it rewrites a forced
+  # tool_choice to auto and makes the conversation end on a user turn.
+  # Sonnet 5.5 rejects type "tool" and "any", and a trailing assistant prefill.
   callbacks: ["selfhost_hooks.proxy_handler_instance"]
   request_timeout: 120
   # Forward non-OpenAI body fields (e.g. thinking) instead of stripping them.
