@@ -1,10 +1,14 @@
-"""LiteLLM pre-call hook for lab-selfhost-moe: inline $ref in tool schemas.
+"""LiteLLM pre-call hook.
 
-vLLM 0.27.1's qwen3_coder tool parser converts argument values by the
-declared JSON type and does not resolve $ref. An object argument behind
-"$ref": "#/$defs/..." comes back as a JSON string, so a client validating
-against its own schema rejects the write. Fireworks resolves $ref, so other
-routes are left exactly as the client sent them.
+lab-selfhost-moe: inline $ref in tool schemas. vLLM 0.27.1's qwen3_coder
+tool parser converts argument values by the declared JSON type and does not
+resolve $ref. An object argument behind "$ref": "#/$defs/..." comes back as
+a JSON string, so a client validating against its own schema rejects the
+write. Fireworks resolves $ref, so other routes are left exactly as the
+client sent them.
+
+lab-sonnet: Claude Sonnet 5.5 rejects tool_choice type "tool" and "any".
+A forced choice becomes "auto". The tool stays strict when the client set it.
 """
 
 from __future__ import annotations
@@ -18,6 +22,7 @@ except ImportError:  # self-test without litellm installed
     CustomLogger = object  # type: ignore[assignment,misc]
 
 INLINE_REF_MODELS = frozenset({"lab-selfhost-moe"})
+AUTO_TOOL_CHOICE_MODELS = frozenset({"lab-sonnet"})
 _DEF_KEYS = ("$defs", "definitions")
 
 
@@ -74,9 +79,26 @@ def inline_tool_refs(data: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
+def _forced_tool_choice(choice: object) -> bool:
+    if choice in ("required", "any"):
+        return True
+    if isinstance(choice, dict):
+        return choice.get("type") in ("function", "tool", "any", "required")
+    return False
+
+
+def auto_tool_choice(data: dict[str, Any]) -> dict[str, Any]:
+    """Sonnet 5.5 accepts tool_choice auto. Forced types are a 400."""
+    if data.get("model") not in AUTO_TOOL_CHOICE_MODELS:
+        return data
+    if _forced_tool_choice(data.get("tool_choice")):
+        data["tool_choice"] = "auto"
+    return data
+
+
 class SelfhostHooks(CustomLogger):
     async def async_pre_call_hook(self, user_api_key_dict, cache, data, call_type):  # noqa: ANN001
-        return inline_tool_refs(data)
+        return auto_tool_choice(inline_tool_refs(data))
 
 
 proxy_handler_instance = SelfhostHooks()
@@ -102,6 +124,12 @@ def _self_test() -> None:
     assert "$defs" in rec
     other = {"model": "lab-nemotron-lightning", "tools": [{"type": "function", "function": {"name": "w", "parameters": deepcopy(params)}}]}
     assert inline_tool_refs(other)["tools"][0]["function"]["parameters"] == params
+    forced = {"model": "lab-sonnet", "tool_choice": {"type": "function", "function": {"name": "draft"}}}
+    assert auto_tool_choice(forced)["tool_choice"] == "auto"
+    assert auto_tool_choice({"model": "lab-sonnet", "tool_choice": "required"})["tool_choice"] == "auto"
+    kept = {"model": "lab-haiku", "tool_choice": "required"}
+    assert auto_tool_choice(kept)["tool_choice"] == "required"
+    assert auto_tool_choice({"model": "lab-sonnet", "tool_choice": "auto"})["tool_choice"] == "auto"
     print("self-test ok")
 
 
