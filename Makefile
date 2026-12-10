@@ -65,4 +65,4 @@ selfhost-logs:
 	$(MODAL) app logs selfhost-moe -f
 
 selfhost-stop:
-	$(MODAL) app stop selfhost-moe
+	$(MODAL) app stop -y selfhost-moe
