@@ -86,6 +86,9 @@ vllm_cache = modal.Volume.from_name("selfhost-vllm-cache", create_if_missing=Tru
 
 app = modal.App(APP_NAME, tags={"purpose": "selfhost-moe"})
 
+# Read at deploy time and baked into the container. "off" drops prefix caching.
+_PREFIX_CACHE = os.environ.get("SELFHOST_PREFIX_CACHE", "on")
+
 
 @app.function(image=image, volumes={HF_CACHE: hf_cache}, cpu=4.0, timeout=90 * MINUTES)
 def download() -> None:
@@ -110,15 +113,21 @@ def download() -> None:
     startup_timeout=STARTUP_S,
     port=8000,
     unauthenticated=True,
+    env={"SELFHOST_PREFIX_CACHE": _PREFIX_CACHE},
 )
 class Server:
     @modal.enter()
     def start(self) -> None:
         if not os.environ.get("VLLM_API_KEY"):
             raise RuntimeError("secret selfhost-vllm has no VLLM_API_KEY; refusing to serve open")
-        print("vllm serve", " ".join(VLLM_ARGS))
+        args = list(VLLM_ARGS)
+        # Weekend 8 off-arm. Default stays the NVIDIA recipe. Baked in at deploy
+        # from SELFHOST_PREFIX_CACHE so a running container cannot flip it.
+        if os.environ.get("SELFHOST_PREFIX_CACHE", "on") == "off":
+            args = [arg for arg in args if arg != "--enable-prefix-caching"]
+        print("vllm serve", " ".join(args))
         self.proc = subprocess.Popen(
-            ["vllm", "serve", *VLLM_ARGS, "--api-key", os.environ["VLLM_API_KEY"]],
+            ["vllm", "serve", *args, "--api-key", os.environ["VLLM_API_KEY"]],
             env={**os.environ, "HF_HUB_OFFLINE": "1"},
         )
 

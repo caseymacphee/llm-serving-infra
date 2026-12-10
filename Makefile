@@ -49,6 +49,9 @@ selfhost-download: selfhost-check
 selfhost-deploy: selfhost-check
 	$(MODAL) deploy $(SELFHOST_APP)
 
+selfhost-deploy-nocache: selfhost-check
+	SELFHOST_PREFIX_CACHE=off $(MODAL) deploy $(SELFHOST_APP)
+
 selfhost-warm:
 	@$(LOCAL_ENV); test -n "$$SELFHOST_API_BASE" || (echo "FATAL: SELFHOST_API_BASE empty in local/.env"; exit 1); \
 		health="$${SELFHOST_API_BASE%/v1}/health"; \
