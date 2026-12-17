@@ -7,6 +7,8 @@
 #   lab-nemotron-lightning -> Nemotron Lightning 3.5 30B-A3B via Fireworks (serverless)
 #   lab-selfhost-moe      -> same weights on vLLM, one H100 on Modal (selfhost/)
 #   lab-sonnet            -> Claude Sonnet 5.5 via Anthropic (Firetower decide)
+#   lab-deepseek-flash-1214, lab-glm-flash, lab-minimax-flash, lab-qwen4-max,
+#   lab-glm, lab-kimi-pro -> Fireworks serverless, Interlock analyst sweep
 #
 # Instrument routes (see below): lab-caller, lab-judge, lab-warrant-judge, lab-haiku
 #
@@ -93,6 +95,88 @@ model_list:
       output_cost_per_token: 2.0e-07
       cache_read_input_token_cost: 1.0e-08
       max_input_tokens: 262144
+
+  # Interlock analyst sweep (2026-12-17): Fireworks serverless models tagged
+  # Serverless on fireworks.ai/models that day. Prices are Fireworks standard
+  # serverless list, operator-supplied. Thinking is left at the model default:
+  # the sweep compares it. Smoke 2026-12-17 showed reasoning tokens on all but
+  # MiniMax Flash; GLM Flash spent a 200-token budget on thinking alone.
+  # DeepSeek V4.1 Flash 1214: $0.15 / $0.60 / $0.003 per 1M.
+  - model_name: lab-deepseek-flash-1214
+    litellm_params:
+      model: fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash-1214
+      api_key: os.environ/FIREWORKS_AI_API_KEY
+      timeout: 180
+    model_info:
+      pricing_source: operator
+      input_cost_per_token: 1.5e-07
+      output_cost_per_token: 6.0e-07
+      cache_read_input_token_cost: 3.0e-09
+      max_input_tokens: 1040000
+
+  # GLM 5.3 Flash: $0.15 / $0.50 / $0.03 per 1M.
+  - model_name: lab-glm-flash
+    litellm_params:
+      model: fireworks_ai/accounts/fireworks/models/glm-5p3-flash
+      api_key: os.environ/FIREWORKS_AI_API_KEY
+      timeout: 180
+    model_info:
+      pricing_source: operator
+      input_cost_per_token: 1.5e-07
+      output_cost_per_token: 5.0e-07
+      cache_read_input_token_cost: 3.0e-08
+      max_input_tokens: 1040000
+
+  # MiniMax M3.1 Flash: $0.15 / $0.60 per 1M (no cached price listed).
+  - model_name: lab-minimax-flash
+    litellm_params:
+      model: fireworks_ai/accounts/fireworks/models/minimax-m3p1-flash
+      api_key: os.environ/FIREWORKS_AI_API_KEY
+      timeout: 180
+    model_info:
+      pricing_source: operator
+      input_cost_per_token: 1.5e-07
+      output_cost_per_token: 6.0e-07
+      max_input_tokens: 1040000
+
+  # Qwen4 Max: $1.50 / $4.50 / $0.075 per 1M.
+  - model_name: lab-qwen4-max
+    litellm_params:
+      model: fireworks_ai/accounts/fireworks/models/qwen4-max
+      api_key: os.environ/FIREWORKS_AI_API_KEY
+      timeout: 180
+    model_info:
+      pricing_source: operator
+      input_cost_per_token: 1.5e-06
+      output_cost_per_token: 4.5e-06
+      cache_read_input_token_cost: 7.5e-08
+      max_input_tokens: 262144
+
+  # GLM-5.3 (743B MoE, function calling): $1.40 / $4.40 / $0.26 per 1M.
+  - model_name: lab-glm
+    litellm_params:
+      model: fireworks_ai/accounts/fireworks/models/glm-5p3
+      api_key: os.environ/FIREWORKS_AI_API_KEY
+      timeout: 180
+    model_info:
+      pricing_source: operator
+      input_cost_per_token: 1.4e-06
+      output_cost_per_token: 4.4e-06
+      cache_read_input_token_cost: 2.6e-07
+      max_input_tokens: 1040000
+
+  # Kimi K3.1 Pro: $2.00 / $10.00 / $0.20 per 1M.
+  - model_name: lab-kimi-pro
+    litellm_params:
+      model: fireworks_ai/accounts/fireworks/models/kimi-k3p1-pro
+      api_key: os.environ/FIREWORKS_AI_API_KEY
+      timeout: 180
+    model_info:
+      pricing_source: operator
+      input_cost_per_token: 2.0e-06
+      output_cost_per_token: 1.0e-05
+      cache_read_input_token_cost: 2.0e-07
+      max_input_tokens: 1040000
 
   # Self-hosted Nemotron Lightning 3.5 on one H100 (Modal, vLLM).
   # Same BF16 weights as lab-nemotron-lightning; revision and engine flags are
